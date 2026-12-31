@@ -1,0 +1,17 @@
+[Unit]
+Description=CMP 170HX test on the screen
+After=local-fs.target systemd-user-sessions.service systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+Conflicts=getty@tty1.service
+
+[Service]
+ExecStart=/usr/local/sbin/cmp-usb
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

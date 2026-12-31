@@ -20,6 +20,7 @@ or shared as evidence.
 | `cmp-ai-test` | 2–4 min | Real llama.cpp inference on the card + every weight read back from VRAM and compared with the file | expected answer, no NaN, 0 bytes differ |
 | `cmp-kernel-check` | instant | Kernel log since the first test today: NVIDIA Xid reports (GSP/PMU crashes, faults) | 0 Xid |
 | `cmp-summary` | instant | Table of everything run today on this card | |
+| `sudo cmp-probe` | instant | What the fuses say: memory partitions and SMs, on now and possibly recoverable. Read-only; community research, unproven | informational |
 | `cmp-hbm-map [min]` | 5 min | **Diagnostic for a failing card**: maps HBM errors to fixed 2 MiB physical blocks | see [below](#can-bad-memory-be-quarantined) |
 | `cmp-telemetry` | live | Live panel for a second terminal, every CMP: temps, power, load, VRAM, clocks, blower rpm, Xid count | |
 
@@ -37,6 +38,26 @@ run on a seller's machine or your own: HBM step test, tensor cores, SM check, gp
 model and optionally memtest_vulkan, ending in one PASS / FAIL / INCONCLUSIVE verdict (a tool that can't run
 is never reported as a fail). See [quick/README.txt](quick/README.txt) for use and for building the kit;
 `quick/test.sh` checks the verdict logic against fake hardware, no GPU needed.
+
+## Bootable test stick
+
+For a seller's machine that does not run the unlock (stock driver, or Windows): boot it from a USB stick that
+brings its own Linux, the unlocked driver and the quick check. It starts the test by itself and saves the
+results on the stick. Build it on an Ubuntu, Debian or Mint machine with a built quick kit:
+
+```bash
+sudo usb/build-usb.sh --kit ~/cmp-quick-kit --out ~/cmp-usb.img   # about 10 min plus downloads, installs nothing
+usb/write-usb.sh                                                  # lists USB drives
+sudo usb/write-usb.sh ~/cmp-usb.img /dev/sdX                      # ERASES that drive
+```
+
+The stick is Ubuntu 24.04, kernel 7.0.0-31, driver 610.57.04 and
+[cmpunlocker](https://github.com/amoghmunikote/cmpunlocker) at commit `6c442ee`. The test PC needs UEFI,
+**Secure Boot off** (and "Above 4G decoding" on, if the BIOS offers it), 8 GB of RAM or more, a video output that
+is not the CMP, and a blower on the card. Start it from a full power-off. The build needs `debootstrap` and 24 GB
+of free RAM (or `--work DIR`). The image contains NVIDIA's files, so build your own rather than passing it around.
+
+**Not yet booted on a machine with a card:** it has been booted in a virtual machine only.
 
 ## Requirements
 

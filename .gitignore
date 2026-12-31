@@ -1,4 +1,6 @@
 bin/
+usb/cache/
+*.img
 logs/
 runs/
 config.sh

@@ -67,6 +67,8 @@ WHAT IT TESTS
                           card once failed it straight after a cold boot, but passed most runs.
                           If the machine has no Vulkan it shows SKIPPED and the rest carries on.
   Kernel log              Xid errors before and during the test, if the user can read the log.
+  Fuse report             Only when run with sudo: what the card's fuses say about memory and SMs.
+                          Read-only, informational, never part of PASS or FAIL.
 
 It stops at the first failure. It also stops at 72C core or 85C HBM (that gives INCONCLUSIVE, not FAIL).
 

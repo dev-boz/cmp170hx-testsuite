@@ -1,0 +1,49 @@
+#!/bin/bash
+# What the test stick runs on its screen: start the unlocked driver, cap power, run cmp-quick, offer a menu.
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin
+OUT=/results
+dmesg -n 1
+trap : INT   # Ctrl+C stops a test (cmp-quick handles it), never this menu
+clear
+echo " CMP 170HX TEST STICK"
+echo
+if ! mountpoint -q "$OUT" && ! mount "$OUT" 2>/dev/null; then
+    OUT=/root
+    echo " WARNING: the results partition did not open. Photograph the result screen."
+fi
+echo " Starting the unlocked driver..."
+timeout 120 sh -c 'modprobe nvidia && modprobe nvidia-modeset; modprobe nvidia-uvm && nvidia-modprobe -u -c 0' \
+    || echo " The driver did not start cleanly."
+for bus in $(timeout 30 nvidia-smi --query-gpu=pci.bus_id,name --format=csv,noheader | grep 'CMP 170HX' | cut -d, -f1); do
+    # 180 W: little speed lost, and these passive cards run hot. Persistence keeps the limit in place.
+    nvidia-smi -i "$bus" -pm 1 >/dev/null
+    nvidia-smi -i "$bus" -pl 180 >/dev/null || echo " WARNING: could not set the 180 W power limit on $bus"
+    # A warm reboot from another driver can leave the card at its stock size.
+    mib=$(nvidia-smi -i "$bus" --query-gpu=memory.total --format=csv,noheader,nounits)
+    if ! (( mib > 30000 )) 2>/dev/null; then
+        echo " $bus shows only ${mib:-?} MiB: the unlock did not take. Power off at the PSU,"
+        echo " wait 30 s, and boot the stick again."
+    fi
+done
+
+check() {   # run from a fresh copy in RAM: cmp-quick unpacks its extras next to itself
+    rm -rf /tmp/cmp-quick; cp -a /opt/cmp-quick /tmp/
+    CMP_QUICK_OUT=$OUT CMP_QUICK_EXTRAS=/opt/cmp-extras /tmp/cmp-quick/cmp-quick "$@"
+    sync
+}
+
+echo
+echo " The card has no fan of its own: check the blower on it is running."
+if read -r -s -n 1 -t 15 -p " The 6-minute test starts in 15 s. Any key for the menu instead. "; then echo; else echo; check; fi
+while :; do
+    echo
+    echo " [r] test (6 min)   [l] long test (23 min)   [i] identity only   [t] terminal   [p] power off"
+    key=""; read -r -s -n 1 key || sleep 5
+    case $key in
+        r) check ;;
+        l) check --long ;;
+        i) check --id ;;
+        t) echo " Type exit to come back."; bash --login ;;
+        p) sync; systemctl poweroff; sleep 60 ;;
+    esac
+done

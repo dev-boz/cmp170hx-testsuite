@@ -179,4 +179,14 @@ if [[ -z $only || $only == report ]]; then
     r=$(ls "$T"/out/cmp-quick-results/*/report.txt 2>/dev/null | head -1)
     if [[ -s $r ]] && grep -q 'PASS ██' "$r" && ! grep -q $'\e' "$r"; then pass=$((pass + 1)); echo "ok    report"; else fail=$((fail + 1)); echo "FAIL  report: $r"; fi
 fi
+# run as root (a user namespace stands in) the fuse report is shown, and the verdict is unchanged
+if [[ -z $only || $only == probe ]] && unshare -r true 2>/dev/null; then
+    printf 'print("  MEM   : 80GB (fake)")\nprint("  SM    : live=74 -> POTENTIAL=124 (fake)")\n' > "$K/probe_cmp.py"
+    out=$(env -i PATH="$T/path:/usr/bin:/bin" HOME="$T/home" T_DIR="$T" F_UUID=GPU-test CMP_QUICK_NOLOADER=1 CMP_SYSFS="$T/sys" CMP_QUICK_OUT="$T/out" CMP_QUICK_CUBLAS_DIRS="$T/none" \
+        unshare -r "$K/cmp-quick" 2>&1 </dev/null); rc=$?
+    if (( rc == 0 )) && grep -q 'Fused memory.*80GB (fake)' <<< "$out" && grep -q 'Fused SMs.*POTENTIAL=124' <<< "$out" && grep -q 'PASS ██' <<< "$out"; then
+        pass=$((pass + 1)); echo "ok    probe"
+    else fail=$((fail + 1)); echo "FAIL  probe (exit $rc)"; echo "$out" | tail -20; fi
+    rm -f "${K:?}/probe_cmp.py"
+fi
 echo; echo "$pass passed, $fail failed"; (( fail == 0 ))

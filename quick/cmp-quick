@@ -157,6 +157,16 @@ else
 fi
 rule
 [[ -n $RUN ]] && timeout 20 nvidia-smi -i "$CARD_UUID" -q > "$RUN/nvidia-smi-q.txt" 2>&1
+# Fuse report: read-only, needs root and python3. It bears on the price, never on the verdict.
+if (( EUID == 0 )) && [[ -f $ROOT/probe_cmp.py && -n $RUN ]] && command -v python3 >/dev/null; then
+    probe=$RUN/probe.txt
+    if timeout 60 python3 -I "$ROOT/probe_cmp.py" --bdf "$CARD_BDF" > "$probe" 2>&1 && grep -q '^  MEM ' "$probe"; then
+        say " Fused memory   $(sed -n 's/^  MEM   : //p' "$probe" | head -1)"
+        say " Fused SMs      $(sed -n 's/^  SM    : //p' "$probe" | head -1)"
+        say " ${DIM}From the fuses, by community research: the extra is unproven. Full report: probe.txt${N}"
+        rule
+    fi
+fi
 HOST_CUDA_DIR=""
 for d in ${CMP_QUICK_CUBLAS_DIRS:-/usr/local/cuda/targets/x86_64-linux/lib /usr/local/cuda/lib64 /usr/lib/x86_64-linux-gnu /usr/lib64}; do
     [[ -e $d/libcublas.so.12 ]] && { HOST_CUDA_DIR=$d; break; }

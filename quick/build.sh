@@ -20,6 +20,7 @@ for pkg in libc6 libstdc++6 libgcc-s1 libgomp1 libvulkan1; do
 done
 
 cp "$HERE/cmp-quick" "$HERE/run-tool" "$HERE/run-memtest" "$K/"; chmod +x "$K/cmp-quick" "$K/run-tool" "$K/run-memtest"
+cp "$REPO/scripts/probe_cmp.py" "$K/"
 cp "$REPO/baselines/sm-verify-ga100.bin" "$K/"
 for t in vram-memtest tc-stress sm-verify; do cp "$REPO/bin/$t" "$K/bin/"; done
 cp "$OFFSHELF/gpu-burn/gpu_burn" "$OFFSHELF/memtest_vulkan" "$K/bin/"
